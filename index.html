@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="jv"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MPI Basa Jawa Kelas VI – Petualangan Pos Budaya</title>
+<style>
+:root{--bg1:#fde9d9;--bg2:#d9ecff;--card:#fff;--ink:#2b2540;--mut:#6b6485;--ac:#7c4dff;--ok:#2e9e5b;--no:#e07a3f;--line:#e6def5;--ov:rgba(255,255,255,.4);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#2a2038;--bg2:#1c2a3f;--card:#2d2a45;--ink:#f3eefc;--mut:#b9b2d4;--line:#443f66;--ov:rgba(20,16,35,.45)}}
+:root[data-theme="dark"]{--bg1:#2a2038;--bg2:#1c2a3f;--card:#2d2a45;--ink:#f3eefc;--mut:#b9b2d4;--line:#443f66;--ov:rgba(20,16,35,.45)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;font:16px/1.5 "Nunito",system-ui,sans-serif;color:var(--ink);background:linear-gradient(160deg,var(--bg1),var(--bg2))}
+#bgdeco{position:fixed;inset:0;z-index:-2;pointer-events:none;font-size:40px;opacity:.6}
+#bgdeco span{position:absolute}
+#bgoverlay{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(700px,100%);z-index:-1;background:linear-gradient(90deg,transparent,var(--ov) 14%,var(--ov) 86%,transparent)}
+#app{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:12px}
+h1,h2{margin:.2em 0}h1{font-size:26px}h2{font-size:20px}p{margin:.4em 0}.mut{color:var(--mut);font-size:14px}.c{text-align:center}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:10px 0;box-shadow:0 4px 14px rgba(80,50,140,.12);border:1px solid var(--line)}
+.btn{font:inherit;font-weight:800;border:0;border-radius:14px;padding:12px 18px;background:var(--ac);color:#fff;cursor:pointer;width:100%;margin-top:8px}
+.btn.alt{background:transparent;color:var(--ac);border:2px solid var(--ac)}
+.opt{display:block;width:100%;text-align:left;font:inherit;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;cursor:pointer}
+.opt.sel{border-color:var(--ac)}.opt.ok{border-color:var(--ok);background:rgba(46,158,91,.16)}.opt.no{border-color:var(--no);background:rgba(224,122,63,.16)}
+.hud{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border-radius:16px;padding:8px 12px;border:1px solid var(--line)}
+.hud button{font:inherit;background:none;border:0;font-size:20px;cursor:pointer}
+.stg{display:flex;gap:12px;align-items:center;text-align:left;width:100%;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;margin:8px 0;cursor:pointer}
+.stg .ic{font-size:36px}.stg.lock{opacity:.5;cursor:not-allowed}.stg.go{border-color:var(--ac);animation:pg 2s infinite}.stg.done{border-color:var(--ok)}
+@keyframes pg{50%{box-shadow:0 0 0 6px rgba(124,77,255,.25)}}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.av{font-size:34px;border:3px solid transparent;border-radius:14px;background:none;cursor:pointer;padding:4px}.av.sel{border-color:var(--ac)}
+input{font:inherit;width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.wacan{background:rgba(124,77,255,.1);border-left:4px solid var(--ac);padding:10px;border-radius:10px;font-size:15px}
+.fb{margin-top:10px;padding:10px;border-radius:12px;background:rgba(124,77,255,.12)}
+.big{font-size:64px}
+</style></head><body>
+<div id="bgdeco" aria-hidden="true"><span style="left:2%;top:6%">🏯</span><span style="right:3%;top:10%">☁️</span><span style="left:1%;top:42%">🎶</span><span style="right:2%;top:48%">🪔</span><span style="left:3%;bottom:6%">🌿</span><span style="right:3%;bottom:8%">🏔️</span></div>
+<div id="bgoverlay"></div>
+<div id="app"></div>
+<script>
+const app=document.getElementById('app');
+const AV=['🦚','🐯','🦅','🐘','🦉','🐉','🦋','🐒'];
+let S={nama:'',av:'',poin:0,badges:[],mute:false};
+try{const j=localStorage.getItem('mpiJawa6');if(j)S=Object.assign(S,JSON.parse(j))}catch(e){}
+const save=()=>{try{localStorage.setItem('mpiJawa6',JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let actx;
+function snd(ok){if(S.mute)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=ok?880:220;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.3)}catch(e){}}
+const PR=['Mantap, {n}!','Hebat tenan, {n}!','Pinter, {n}!','Apik banget, {n}!'];
+const FM=['Ora apa-apa, {n}. Ayo sinau saka wangsulan iki!','Sethithik maneh, {n}. Delengen wangsulan kang bener!','Penjelajah apik ora nyerah, {n}!'];
+let lastF=-1;
+const praise=()=>PR[Math.random()*PR.length|0].replace('{n}',esc(S.nama));
+const failMsg=()=>{let i;do{i=Math.random()*FM.length|0}while(i===lastF);lastF=i;return FM[i].replace('{n}',esc(S.nama))};
+
+const STAGES=[
+{id:1,icon:'🏯',title:'Pos 1: Kraton Ngastina',sub:'Crita Wayang Pandhawa',
+wacan:'Negara Ngastina dipimpin Prabu Destarasta, bapake Kurawa kang akehe satus. Pandhawa Lima yaiku Puntadewa, Werkudara, Janaka, Nakula, lan Sadewa, putrane Pandhu Dewanata. Pandhawa tetep sabar, ngajeni wong tuwa, lan ngugemi kabeneran. Dene Kurawa iri lan kepengin menang dhewe. Pasulayan kasebut dadi perang Baratayuda ing Tegal Kurusetra.',
+qs:[
+{q:'Kurawa iku anake prabu …',o:['Pandhu Dewanata','Destarasta','Abiyasa','Dewa Indra'],a:[1],e:'Miturut wacan, Prabu Destarasta nduweni anak satus kang diarani Kurawa.'},
+{q:'Pilihen 2 sipat Pandhawa kang cocog karo wacan!',t:'mc',o:['Sabar','Ngajeni wong tuwa','Seneng ngapusi','Kepengin menang dhewe'],a:[0,1],e:'Pandhawa sabar lan ngajeni wong tuwa. Seneng ngapusi lan kepengin menang dhewe iku sipat Kurawa.'},
+{q:'Kowe kepengin trampil nari. Tumindak kang cocog karo tuladha Arjuna yaiku …',o:['Gladhen kanthi rutin','Mung ngandelake bakat','Nyerah nalika durung bisa','Ora gelem sinau'],a:[0],e:'Arjuna trampil amarga sregep gladhen lan gelem sinau.'}]},
+{id:2,icon:'🛵',title:'Pos 2: Dalan Mulih Sekolah',sub:'Teks Narasi, Kosok Balene, Unggah-ungguh Basa',
+wacan:'Rani lan Dika mulih sekolah mlaku bareng. Rani nyawang HP ing pinggir dalan. Dumadakan ana wong numpak montor ngrebut HP-ne. Dika mbengok, “Jambreeet!” Wong-wong nututi, lan jambrete kecekel pulisi. Rani lan Dika dijak menyang kantor pulisi dadi seksi.',
+qs:[
+{q:'Prastawa kang dialami Rani yaiku …',o:['HP-ne direbut wong numpak montor','Dompete dicopet ing toko','Dheweke ditabrak montor','Dika ngrebut HP-ne'],a:[0],e:'Rani lagi nyawang HP, banjur HP-ne direbut wong numpak montor.'},
+{q:'Krama inggil saka tembung ngoko “tuku” yaiku …',o:['mundhut','ngunjuk','dhahar','tilem'],a:[0],e:'“Tuku” dadi “mundhut” ing basa Krama Inggil.'},
+{q:'Pilihen 2 piwulang kang trep saka crita Rani!',t:'mc',o:['Kudu ngati-ati lan ora nggunakake HP ing pinggir dalan','Tangga kudu wani menehi pitulungan nalika ana kejahatan','Siswa luwih becik ora mlebu sekolah','Jambret kudu dilepasake'],a:[0,1],e:'Piwulange: ngati-ati ing dalan lan wani menehi pitulungan.'}]},
+{id:3,icon:'🐊',title:'Pos 3: Alun-alun Medhangkamolan',sub:'Crita Aji Saka lan Dewata Cengkar',
+wacan:'Prabu Dewata Cengkar, ratu Medhangkamolan, kejem lan seneng tumindak sawenang-wenang. Aji Saka kang wicaksana lan kendel rumangsa prihatin marang rakyat. Dheweke gelem dadi kurban kanthi syarat dijalukake lemah saambane iket wulung. Iket mau melar, Dewata Cengkar kecemplung ing Segara Kidul lan malih dadi bajul pethak.',
+qs:[
+{q:'“Sawenang-wenang” tegese …',o:['Tumindak saka karepe dhewe','Tumindak kanthi sabar','Tumindak kanthi adil','Tumindak nulungi wong'],a:[0],e:'Dewata Cengkar nindakake apa wae miturut karepe dhewe, ora mikirake rakyat.'},
+{q:'Aji Saka gelem dadi kurban amarga prihatin marang rakyat. Watake yaiku …',o:['Welas asih lan kendel','Serakah','Seneng ngapusi','Wedi lan nyerah'],a:[0],e:'Aji Saka wicaksana, kendel, lan welas asih marang rakyat.'},
+{q:'Pilihen 2 piwulang kang trep saka crita iki!',t:'mc',o:['Panguwasa kudu ngayomi rakyat','Wong duwe jabatan bebas tumindak kejem','Kekuwatan ora kena dienggo nyiksa wong ringkih','Rakyat kudu nuruti sakarepe raja'],a:[0,2],e:'Panguwasa kudu ngayomi, lan kekuwatan ora kena dienggo kejem.'}]},
+{id:4,icon:'🎶',title:'Pos 4: Taman Tembang Mijil',sub:'Tembang Macapat Mijil',
+wacan:'Dedalane guna lawan sekti, kudu andhap asor, wani ngalah luhur wekasane, tumungkula yen dipun dukani, bapang den simpangi, ana catur mungkur. Paugeran Mijil: guru gatra 6; guru wilangan lan guru lagu 10-i, 6-o, 10-e, 10-i, 6-i, 6-u.',
+qs:[
+{q:'Piwulang utama saka tembang Mijil ing dhuwur yaiku …',o:['Wong kudu andhap asor lan gelem ngalah','Wong kudu wani mbantah','Wong kudu pinter supaya diundang','Wong kudu sekti supaya ditakoni'],a:[0],e:'Tembang kasebut ngajari andhap asor lan wani ngalah.'},
+{q:'Tembang Mijil nduweni gatra cacahe …',o:['4','5','6','8'],a:[2],e:'Tembang Mijil nduweni 6 gatra (guru gatra 6).'},
+{q:'Guru wilangan lan guru lagu gatra kaping telu tembang Mijil yaiku …',o:['10 - e','6 - o','10 - i','6 - u'],a:[0],e:'Pola Mijil: 10-i, 6-o, 10-e, 10-i, 6-i, 6-u. Gatra kaping telu yaiku 10-e.'}]}
+];
+
+const hud=()=>`<div class="hud"><span>${S.av} <b>${esc(S.nama)}</b></span><span>⭐ ${S.badges.length}/${STAGES.length}</span><span>🏆 <b>${S.poin}</b></span><span><button onclick="mute()" title="Swara" aria-label="Swara">${S.mute?'🔇':'🔊'}</button><button onclick="rName()" title="Ganti jeneng/avatar" aria-label="Ganti jeneng utawa avatar">✏️</button></span></div>`;
+function mute(){S.mute=!S.mute;save();(cur?rQ():rMenu())}
+let pick='';
+function rName(){
+ pick=S.av||AV[0];
+ app.innerHTML=`<div class="card c"><div class="big">📜</div><h1>Petualangan Pos Budaya</h1><p class="mut">Media pembelajaran Basa Jawa kelas VI</p>
+ <p>Sapa jenengmu, penjelajah?</p><input id="nm" maxlength="12" placeholder="Jenengmu" value="${esc(S.nama)}">
+ <p>Pilih avatar:</p><div class="grid">${AV.map(a=>`<button class="av ${a===pick?'sel':''}" onclick="setAv('${a}')">${a}</button>`).join('')}</div>
+ <p class="mut" id="er"></p><button class="btn" onclick="goName()">Miwiti 🚀</button></div>`}
+function setAv(a){pick=a;S.nama=document.getElementById('nm').value;rName()}
+function goName(){const v=document.getElementById('nm').value.trim();if(!v){document.getElementById('er').textContent='Jeneng ora oleh kosong, ya!';return}S.nama=v;S.av=pick;save();snd(true);rMenu()}
+let cur=null;
+function rMenu(){cur=null;
+ const all=S.badges.length===STAGES.length;
+ app.innerHTML=hud()+`<div class="card"><h2>Peta Petualangan</h2><p class="mut">Rampungna Pos kanthi urut. Wangsulan bener +100 poin, Pos rampung +200.</p>
+ ${STAGES.map(s=>{const d=S.badges.includes(s.id),ok=s.id===1||S.badges.includes(s.id-1);return `<button class="stg ${d?'done':ok?'go':'lock'}" ${ok?`onclick="rIntro(${s.id})"`:'disabled'}><span class="ic">${ok?s.icon:'🔒'}</span><span><b>${s.title}</b><br><span class="mut">${s.sub}</span></span><span style="margin-left:auto">${d?'✓ CLEAR!':''}</span></button>`}).join('')}
+ ${all?'<p class="c"><b>🎉 Kabeh Pos wis rampung!</b></p>':''}</div>`}
+function rIntro(id){const s=STAGES.find(x=>x.id===id);cur={s,i:0,ok:0,done:false};
+ app.innerHTML=hud()+`<div class="card c"><div class="big">${s.icon}</div><h2>${s.title}</h2><p class="mut">${s.sub}</p><p>Siyap, ${esc(S.nama)}? Wangsulana ${s.qs.length} pitakon. Entuk bener kurang 2 supaya Pos iki rampung.</p><button class="btn" onclick="rQ()">Mangkat!</button><button class="btn alt" onclick="rMenu()">Bali menyang peta</button></div>`}
+let sel=new Set(),locked=false;
+function rQ(){const q=cur.s.qs[cur.i];sel=new Set();locked=false;
+ app.innerHTML=hud()+`<div class="card"><p class="mut">${cur.s.title} · Pitakon ${cur.i+1}/${cur.s.qs.length}</p><div class="wacan">${cur.s.wacan}</div><h2 style="font-size:18px;margin-top:12px">${q.q}</h2>
+ ${q.o.map((o,i)=>`<button class="opt" id="o${i}" onclick="choose(${i})">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}
+ ${q.t==='mc'?'<button class="btn" id="chk" onclick="check()">Cek wangsulan</button>':''}<div id="fb"></div></div>`}
+function choose(i){if(locked)return;const q=cur.s.qs[cur.i];
+ if(q.t==='mc'){sel.has(i)?sel.delete(i):sel.add(i);document.getElementById('o'+i).classList.toggle('sel')}else{sel=new Set([i]);check()}}
+function check(){if(locked)return;const q=cur.s.qs[cur.i];
+ if(q.t==='mc'&&sel.size!==q.a.length){document.getElementById('fb').innerHTML='<div class="fb">Pilihen '+q.a.length+' wangsulan, ya!</div>';return}
+ locked=true;const good=q.a.length===sel.size&&q.a.every(x=>sel.has(x));
+ q.o.forEach((_,i)=>{const b=document.getElementById('o'+i);if(q.a.includes(i))b.classList.add('ok');else if(sel.has(i))b.classList.add('no')});
+ const c=document.getElementById('chk');if(c)c.remove();
+ if(good){cur.ok++;S.poin+=100;save();snd(true)}else snd(false);
+ const last=cur.i===cur.s.qs.length-1;
+ document.getElementById('fb').innerHTML=`<div class="fb"><b>${good?praise()+' +100 poin':failMsg()}</b><p>${q.e}</p></div><button class="btn" onclick="${last?'rEnd()':'nextQ()'}">${last?'Deleng asil':'Terusake ➜'}</button>`;
+ const h=document.querySelector('.hud');if(h)h.outerHTML=hud()}
+function nextQ(){cur.i++;rQ()}
+function rEnd(){const s=cur.s,pass=cur.ok>=2;
+ if(pass&&!S.badges.includes(s.id)){S.badges.push(s.id);S.poin+=200}save();if(pass)snd(true);
+ const nxt=STAGES.find(x=>x.id===s.id+1);
+ app.innerHTML=hud()+`<div class="card c"><div class="big">${pass?'🏅':'💪'}</div><h2>${pass?'Pos rampung, '+esc(S.nama)+'!':'Ayo nyoba maneh, '+esc(S.nama)+'!'}</h2><p>Wangsulan bener: <b>${cur.ok}/${s.qs.length}</b>${pass?' · bonus Pos +200 poin':''}</p>
+ ${pass&&nxt?`<button class="btn" onclick="rIntro(${nxt.id})">Pos sabanjure ➜</button>`:''}${pass&&!nxt?'<p><b>🎉 Selamat! Kabeh Pos wis rampung.</b></p>':''}
+ ${pass?'':`<button class="btn" onclick="rIntro(${s.id})">Baleni Pos iki</button>`}<button class="btn alt" onclick="rMenu()">Bali menyang peta</button></div>`}
+S.nama&&S.av?rMenu():rName();
+</script></body></html>
